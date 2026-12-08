@@ -3,9 +3,7 @@
 build/
 *.lock
 !xirang.lock
-*.bo
-*.ba
 *.vcd
 *.fst
+obj_dir/
 __pycache__/
-dist/

@@ -1,0 +1,70 @@
+name: yolo26n
+version: 0.1.0
+spec: '0.3'
+kind: ip
+lang: sv
+identity:
+  slug: yolo26n-xirang
+  display_name: YOLO26n INT4/INT8 streaming inference IP
+  category: accelerator
+  subcategories:
+  - vision
+  - npu
+  maturity: simulated
+  summary: Parameterized YOLO26n INT4/INT8 Conv2D + SiLU streaming inference engine supporting single/dual-port SRAM and ROM/writable weights.
+contract:
+  version: 1
+  ctrl:
+    shape: none
+    aw: 32
+    dw: 32
+params:
+  quantBits:
+    type: choice
+    values: [4, 8]
+    default: 8
+    desc: Quantization bit-width (INT4 or INT8)
+  portMode:
+    type: choice
+    values: [1, 2]
+    default: 2
+    desc: SRAM port mode (1=single-port time-multiplexed, 2=dual-port)
+  weightMode:
+    type: choice
+    values: [rom, sram]
+    default: sram
+    desc: Weight storage mode (ROM-baked or writable SRAM)
+emit:
+- kind: foreign
+  lang: sv
+  top: yolo26n_core
+  rtl:
+  - rtl/yolo26n_core.sv
+  clock:
+    port: clk
+  reset:
+    port: rst_n
+    active: low
+    sync: false
+  ports:
+  - endpoint: infer_io
+    kind: physical
+    type: Yolo26nStreamIO
+    map:
+      start_i: start_i
+      busy_o: busy_o
+      done_o: done_o
+      out_valid_o: out_valid_o
+      out_idx_o: out_idx_o
+      out_data_o: out_data_o
+tasks:
+  verify:
+    desc: Run Python INT4/INT8 quantizer and Verilator 8-point bit-exact matrix
+    run: bash htest/verify.sh {{out}} {{knob.quantBits}} {{knob.portMode}} {{knob.weightMode}}
+    timeout: 600
+test:
+  upstream:
+  - { name: verify, task: verify, timeout: 600 }
+targets:
+  foreign:
+    driver: foreign
